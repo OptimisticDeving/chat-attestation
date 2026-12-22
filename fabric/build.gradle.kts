@@ -19,7 +19,10 @@ loom {
     }
   }
 
-  runs.configureEach { ideConfigGenerated(true) }
+  runConfigs.configureEach {
+    preferGradleTask = false
+    generateRunConfig = true
+  }
 }
 
 base.archivesName = rootProject.name
@@ -130,7 +133,7 @@ tasks {
         exclude("**/LICENSE*")
         exclude("**/NOTICE*")
 
-        duplicatesStrategy = DuplicatesStrategy.FAIL
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
       }
     }
   }

@@ -14,6 +14,8 @@ java {
 }
 
 repositories {
+  mavenLocal()
+
   for (forge in arrayOf("code.optmstc.dev", "code.hcesaropz.dev", "code.chipmunk.land", "codeberg.org")) {
     maven("https://$forge/api/packages/${if (forge == "codeberg.org" || forge == "code.chipmunk.land") "kaboomstandardsorganization" else "kso"}/maven") {
       mavenContent {

@@ -36,10 +36,10 @@ public final class FallbackModMenuIntegration implements ModMenuApi {
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor extractor, int mX, int mY, float partialTick) {
-      super.extractRenderState(extractor, mX, mY, partialTick);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+      super.extractRenderState(graphics);
 
-      extractor.text(this.font, TITLE, 0, 0, ARGB.white(255));
+      graphics.text(this.font, TITLE, 0, 0, ARGB.white(255));
     }
 
     @Override

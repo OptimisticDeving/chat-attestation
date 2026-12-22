@@ -1,19 +1,19 @@
 [versions]
-minecraft = "26.3"
-fabric-loader = "0.19.5"
-cloth-config = "26.3.158"
-modmenu = "21.0.0-beta.1"
+minecraft = "26.4.1"
+fabric-loader = "0.20.1"
+cloth-config = "26.4.173"
+modmenu = "22.0.0-rc.3"
 jtoml = "1.6.0"
 bouncycastle = "1.86"
 zstd-jni = "1.5.7-16"
-adventure-fabric = "7.2.0"
-messaging-lib = "4.0.0"
+adventure-fabric = "7.3.0"
+messaging-lib = "5.0.0"
 expiring-map = "0.5.11"
 
 java = "25"
-self = "3.0.1"
+self = "4.0.0"
 
-loom = "1.17-SNAPSHOT"
+loom = "1.20-SNAPSHOT"
 minotaur = "2.+"
 
 [libraries]
