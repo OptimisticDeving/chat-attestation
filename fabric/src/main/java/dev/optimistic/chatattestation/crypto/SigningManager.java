@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
 
 import static dev.optimistic.chatattestation.util.Constants.*;
 
-public final class SigningManager {
+public final class SigningManager implements SigningManagerAPI {
   public static final SigningManager INSTANCE = new SigningManager();
   public static final long PERIOD = 10_000L;
   public final byte[] selfHash;
@@ -43,6 +43,7 @@ public final class SigningManager {
   private final Map<String, KeyManifestDisk> manifests;
   private final Set<String> nicks = new HashSet<>();
   private final Map<WrappedByteArray, LoadedKey> hashToKey = new HashMap<>();
+  private final Map<String, Set<Ed25519PublicKeyParameters>> nickToAllowedKeys = new HashMap<>();
   private final Set<WrappedByteArray> usedSignatures = Collections.newSetFromMap(
     ExpiringMap.builder()
       .expirationPolicy(ExpirationPolicy.CREATED)
@@ -143,7 +144,8 @@ public final class SigningManager {
   }
 
   public static void init() {
-
+    LOADER.getEntrypoints("opt:chat-attestation/api-entrypoint-v0", Entrypointv0.class)
+      .forEach(entrypoint -> entrypoint.accept(INSTANCE));
   }
 
   public static byte[] createHash(byte[] input) {
@@ -243,6 +245,7 @@ public final class SigningManager {
     try {
       this.hashToKey.clear();
       this.nicks.clear();
+      this.nickToAllowedKeys.clear();
 
       for (final var entry : this.manifests.entrySet()) {
         final var manifestUrl = entry.getKey();
@@ -254,18 +257,20 @@ public final class SigningManager {
             new WrappedByteArray(
               createHash(rawKey)
             ),
-            k -> new LoadedKey(
+            _ -> new LoadedKey(
               new Ed25519PublicKeyParameters(rawKey),
               new HashMap<>()
             )
           );
 
           final var keyClaims = keyToClaim.getValue();
-          final var claims = loadedKey.manifestUrlToClaims.computeIfAbsent(manifestUrl, k -> new HashSet<>());
+          final var claims = loadedKey.manifestUrlToClaims.computeIfAbsent(manifestUrl, _ -> new HashSet<>());
           claims.addAll(keyClaims);
 
-          for (final var claim : keyClaims)
+          for (final var claim : keyClaims) {
             this.nicks.add(claim.toLowerCase());
+            this.nickToAllowedKeys.computeIfAbsent(claim, _ -> new HashSet<>()).add(loadedKey.bc);
+          }
         }
       }
     } finally {
@@ -302,6 +307,61 @@ public final class SigningManager {
     final byte[] signature = new byte[64];
     this.selfKey.sign(Ed25519.Algorithm.Ed25519, null, msg, 0, msg.length, signature, 0);
     return signature;
+  }
+
+  @Override
+  public Set<String> getKeyManifestURLs() {
+    final long readLock = this.lock.readLock();
+
+    try {
+      return Set.copyOf(this.manifests.keySet());
+    } finally {
+      this.lock.unlockRead(readLock);
+    }
+  }
+
+  @Override
+  public Set<String> getClaimedNicks() {
+    final long readLock = this.lock.readLock();
+
+    try {
+      return Set.copyOf(this.nicks);
+    } finally {
+      this.lock.unlockRead(readLock);
+    }
+  }
+
+  @Override
+  public boolean isClaimedNick(String nick) {
+    final long readLock = this.lock.readLock();
+
+    try {
+      return this.nicks.contains(nick);
+    } finally {
+      this.lock.unlockRead(readLock);
+    }
+  }
+
+  @Override
+  public Set<Ed25519PublicKeyParameters> getAcceptedKeys(String nick) {
+    final long readLock = this.lock.readLock();
+
+    try {
+      return this.hashToKey.values().stream().map(LoadedKey::bc).collect(Collectors.toUnmodifiableSet());
+    } finally {
+      this.lock.unlockRead(readLock);
+    }
+  }
+
+  @Override
+  public Map<String, Set<Ed25519PublicKeyParameters>> getPublicKeys() {
+    final long readLock = this.lock.readLock();
+
+    try {
+      return new HashMap<>(this.nickToAllowedKeys);
+    } finally {
+      this.lock.unlockRead(readLock);
+    }
   }
 
   public sealed interface Response {
